@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أوضة 3D</title>
+<style>
+  /* --u = كام بكسل لكل سنتيمتر */
+  :root{
+    --u: min(clamp(.42px, .128vw, 1.75px), calc(96vh / 370));
+    --rw: 760;    /* عرض الأوضة بالسنتيمتر */
+    --wh: 240;    /* ارتفاع الحيطة */
+    --fpx: calc(130 * var(--u));          /* الأرضية على الشاشة */
+    --whpx: calc(var(--wh) * var(--u));   /* الحيطة على الشاشة */
+    --k: .62;     /* توزيع العمق على الأرضية */
+  }
+  *{ box-sizing:border-box }
+
+  body{
+    margin:0; min-height:100vh; display:grid; place-items:center; overflow-x:hidden;
+    background:radial-gradient(120% 90% at 50% 0%, #1c1611 0%, #0b0908 48%, #050404 100%);
+    font-family:"Segoe UI", system-ui, Tahoma, "Geeza Pro", Arial, sans-serif;
+    color:#f4ede4;
+  }
+
+  .wrap{ max-width:100vw; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+  .wrap::-webkit-scrollbar{ display:none }
+
+  /* ===== الأوضة ===== */
+  .room{
+    position:relative; overflow:hidden;
+    width:calc(var(--rw) * var(--u));
+    height:calc(var(--whpx) + var(--fpx));
+  }
+
+  /* الحيطة */
+  .wall{
+    position:absolute; inset:0 0 auto 0; height:var(--whpx);
+    background:
+      radial-gradient(52% 80% at 20% 45%, rgba(255,196,132,.16), transparent 72%),
+      radial-gradient(40% 70% at 55% 60%, rgba(255,186,120,.09), transparent 72%),
+      radial-gradient(45% 70% at 84% 40%, rgba(120,155,255,.08), transparent 72%),
+      linear-gradient(#1a1411, #0d0a08);
+  }
+
+  /* الأرضية: شبكة بمنظور */
+  .floor{
+    position:absolute; left:-45%; right:-45%; top:var(--whpx); height:calc(330 * var(--u));
+    transform-origin:top center;
+    transform:perspective(calc(560 * var(--u))) rotateX(70deg);
+    background:
+      repeating-linear-gradient(90deg, rgba(228,190,145,.17) 0 1px, transparent 1px calc(40 * var(--u))),
+      repeating-linear-gradient(0deg, rgba(228,190,145,.17) 0 1px, transparent 1px calc(40 * var(--u))),
+      radial-gradient(58% 80% at 50% 0%, rgba(255,190,125,.14), transparent 72%),
+      linear-gradient(#241b15, #0a0807);
+    -webkit-mask-image:linear-gradient(to bottom, #000 0, #000 70%, transparent 100%);
+    mask-image:linear-gradient(to bottom, #000 0, #000 70%, transparent 100%);
+  }
+
+  /* خط التقاء الحيطة بالأرضية */
+  .room::after{
+    content:""; position:absolute; left:0; right:0; bottom:var(--fpx);
+    height:1px; background:rgba(255,205,150,.20);
+    box-shadow:0 0 calc(14 * var(--u)) rgba(255,180,110,.22);
+  }
+
+  /* ظل خفيف على الأطراف */
+  .room::before{
+    content:""; position:absolute; inset:0; z-index:9; pointer-events:none;
+    background:radial-gradient(115% 95% at 50% 35%, transparent 50%, rgba(0,0,0,.55) 100%);
+  }
+
+  /* ===== القطعة ===== */
+  .item{
+    position:absolute; margin:0;
+    left:calc(var(--x) * var(--u));
+    bottom:calc(var(--fpx) - var(--z, 0) * var(--k) * var(--u) + var(--y, 0) * var(--u));
+    width:calc(var(--w) * var(--u) * var(--s, 1) * (1 + var(--z, 0) * .0015));
+    z-index:var(--z, 0);
+    transition:transform .35s ease;
+  }
+  .item img{
+    display:block; width:100%; height:auto;
+    filter:drop-shadow(0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(0,0,0,.55));
+  }
+  /* ظل تحت القطعة */
+  .item::after{
+    content:""; position:absolute; left:5%; right:5%; bottom:calc(-1 * var(--u));
+    height:calc(11 * var(--u)); border-radius:50%;
+    background:radial-gradient(closest-side, rgba(0,0,0,.75), transparent);
+    filter:blur(calc(3 * var(--u))); z-index:-1;
+  }
+  /* الليبل */
+  .item figcaption{
+    position:absolute; left:50%; bottom:calc(-9 * var(--u)); transform:translateX(-50%);
+    font-size:clamp(8px, calc(var(--u) * 7), 13px); line-height:1.1;
+    padding:.32em .62em; border-radius:99px; white-space:nowrap;
+    background:rgba(16,12,10,.82); border:1px solid rgba(255,208,160,.24);
+    color:#f2e7d9; backdrop-filter:blur(4px);
+  }
+  .item.top figcaption{ bottom:auto; top:calc(var(--lt, -7) * var(--u)); }
+
+  .item:hover{ transform:translateY(calc(-5 * var(--u))) }
+  .item:hover figcaption{ border-color:rgba(255,208,160,.6); color:#fff }
+
+  /* ===== ترتيب القطع (سم) ===== */
+  .i-bed       { --x:20;  --z:0;   --w:176 }
+  .i-nightstand{ --x:206; --z:6;   --w:46 }
+  .i-lamp      { --x:213; --z:6;   --y:46;  --w:30; --lt:-19 }
+  .i-frame     { --x:204; --z:0;   --y:118; --w:46; --lt:-17 }
+  .i-rack      { --x:520; --z:0;   --w:106 }
+  .i-hanger    { --x:552; --z:0;   --y:118; --w:42; --lt:-22 }
+  .i-wardrobe  { --x:636; --z:0;   --w:118 }
+  .i-desk      { --x:318; --z:105; --w:158; --lt:-10 }
+  .i-chair     { --x:396; --z:158; --w:56 }
+
+  /* ===== الموبايل: الأوضة في صفّين على قد الشاشة ===== */
+  @media (max-width:720px){
+    body{ display:block; min-height:0; background:#0a0807 }
+    :root{
+      --rw: 420;                    /* عرض أوضة الموبايل */
+      --u: calc(100vw / 420);
+      --whpx: 28dvh;                /* الحيطة على قد الصف الوراني */
+      --fpx: 72dvh;                 /* الأرضية */
+    }
+    .room{ height:100dvh }
+    .item{ --z:0; font-size:clamp(9px, 2.7vw, 11px) }
+    .item figcaption{ font-size:clamp(9px, 2.7vw, 11px) }
+
+    /* الأرضية بمنظور */
+    .floor{
+      left:-45%; right:-45%; top:var(--whpx); bottom:auto; z-index:-1;
+      height:calc(215dvh);
+      transform-origin:top center;
+      transform:perspective(calc(560 * var(--u))) rotateX(70deg);
+      background:
+        repeating-linear-gradient(90deg, rgba(228,190,145,.09) 0 1px, transparent 1px calc(62 * var(--u))),
+        repeating-linear-gradient(0deg, rgba(228,190,145,.09) 0 1px, transparent 1px calc(62 * var(--u))),
+        radial-gradient(58% 60% at 50% 0%, rgba(255,190,125,.16), transparent 70%),
+        linear-gradient(#241b15, #0d0a08);
+      -webkit-mask-image:linear-gradient(to bottom, #000 0, #000 58%, transparent 88%);
+      mask-image:linear-gradient(to bottom, #000 0, #000 58%, transparent 88%);
+    }
+    .wall{
+      background:
+        radial-gradient(62% 75% at 50% 105%, rgba(255,196,132,.22), transparent 72%),
+        radial-gradient(40% 60% at 14% 90%, rgba(255,186,120,.10), transparent 72%),
+        linear-gradient(#181310, #0c0908);
+    }
+
+    /* الصف الوراني (على الحيطة) */
+    .i-bed       { --x:6;   bottom:72dvh }
+    .i-nightstand{ --x:188; bottom:72dvh }
+    .i-wardrobe  { --x:296; bottom:72dvh }
+    .i-lamp      { --x:194; bottom:calc(72dvh + 46 * var(--u)) }
+    .i-frame     { --x:188; bottom:calc(72dvh + 118 * var(--u)) }
+
+    /* الصف القدام (أقرب وأكبر) */
+    .i-desk      { --x:4;   --s:1.8; bottom:20dvh }
+    .i-rack      { --x:220; --s:1.8; bottom:20dvh }
+    .i-chair     { --x:90;  --s:1.9; bottom:20dvh }
+    .i-hanger    { --x:262; --s:1.8; bottom:calc(20dvh + 252 * var(--u)) }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap"><div class="room">
+  <div class="wall"></div>
+  <div class="floor"></div>
+
+  <!-- على الحيطة -->
+  <figure class="item i-bed">
+    <img src="images/bed.png" alt="سرير"><figcaption>سرير</figcaption>
+  </figure>
+
+  <figure class="item i-nightstand">
+    <img src="images/nightstand.png" alt="كومودينو"><figcaption>كومودينو</figcaption>
+  </figure>
+
+  <figure class="item top i-lamp">
+    <img src="images/lamp.png" alt="أباجورة"><figcaption>أباجورة</figcaption>
+  </figure>
+
+  <figure class="item top i-frame">
+    <img src="images/frame.png" alt="برواز"><figcaption>برواز</figcaption>
+  </figure>
+
+  <figure class="item i-rack">
+    <img src="images/rack.png" alt="ستاند"><figcaption>ستاند</figcaption>
+  </figure>
+
+  <figure class="item top i-hanger">
+    <img src="images/hanger.png" alt="شماعة"><figcaption>شماعة</figcaption>
+  </figure>
+
+  <figure class="item i-wardrobe">
+    <img src="images/wardrobe.png" alt="دولاب"><figcaption>دولاب</figcaption>
+  </figure>
+
+  <!-- في نص الأوضة -->
+  <figure class="item top i-desk">
+    <img src="images/desk.png" alt="مكتب"><figcaption>مكتب</figcaption>
+  </figure>
+
+  <figure class="item i-chair">
+    <img src="images/chair.png" alt="كرسي"><figcaption>كرسي</figcaption>
+  </figure>
+</div></div>
+
+</body>
+</html>
